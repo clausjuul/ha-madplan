@@ -9,7 +9,7 @@ import { useHouseholdActions } from "@/api/library-mutations";
 import { useIsWide } from "@/hooks/use-media";
 import { useShoppingRange } from "@/hooks/use-shopping-range";
 import { useToday } from "@/hooks/use-today";
-import { useKeepAwake } from "@/hooks/use-wake-lock";
+import { SHOPPING_AWAKE, useKeepAwake } from "@/hooks/use-wake-lock";
 import { notify } from "@/lib/notify";
 import type { ShoppingTab } from "@/lib/route";
 import { groupByCategory } from "@/lib/shopping-view";
@@ -44,7 +44,7 @@ export function ShoppingView({ tab }: { tab?: ShoppingTab }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [basketOpen, setBasketOpen] = useState<boolean | null>(null);
   const checkBurst = useRef<{ at: number; ids: string[] }>({ at: 0, ids: [] });
-  const keepAwake = useKeepAwake();
+  const keepAwake = useKeepAwake(SHOPPING_AWAKE);
   const offersOn = bootstrap.data?.capabilities.offers === true;
   const household = useHouseholdActions();
   const settings = bootstrap.data?.settings;

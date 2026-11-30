@@ -91,6 +91,51 @@ test("kogetilstand på telefon 390x844", async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}\\cook-ingredients-390x844.png` });
 });
 
+test("kogetilstand: solen slår skærmlåsen fra og til og huskes", async ({ page }) => {
+  // A wake lock that counts, and can be refused like a phone in battery saver does.
+  await page.addInitScript(() => {
+    const state = { held: 0, refuse: false };
+    Object.assign(window, { wakeState: state });
+    const request = async () => {
+      if (state.refuse) throw new DOMException("nej", "NotAllowedError");
+      state.held += 1;
+      const lock = Object.assign(new EventTarget(), {
+        released: false,
+        release: async () => {
+          if (lock.released) return;
+          lock.released = true;
+          state.held -= 1;
+        },
+      });
+      return lock;
+    };
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+  });
+  const held = () => page.evaluate(() => (window as unknown as { wakeState: { held: number } }).wakeState.held);
+  const refuse = (on: boolean) => page.evaluate((value) => void ((window as unknown as { wakeState: { refuse: boolean } }).wakeState.refuse = value), on);
+  await open(page, "#/lav-mad/lasagne", { width: 390, height: 844 });
+  const sun = page.getByRole("button", { name: "Hold skærmen tændt" });
+  await expect(sun).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(held).toBe(1);
+  await sun.click();
+  await expect(sun).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(held).toBe(0);
+  await page.reload();
+  await expect(sun).toHaveAttribute("aria-pressed", "false");
+  expect(await held()).toBe(0);
+
+  // Refused: said so, and the next tap asks again.
+  await refuse(true);
+  await sun.click();
+  await expect(page.getByText(/Enheden tillod ikke/u)).toBeVisible();
+  await expect(sun).toHaveAttribute("aria-pressed", "false");
+  await refuse(false);
+  await sun.click();
+  await expect(page.getByText("Skærmen holdes tændt, mens du laver mad.")).toBeVisible();
+  await expect(sun).toHaveAttribute("aria-pressed", "true");
+  expect(await held()).toBe(1);
+});
+
 test("kogetilstand: færdig vender tilbage til ugen", async ({ page }) => {
   await open(page, "#/lav-mad/lasagne", { width: 1280, height: 800 });
   for (let i = 0; i < 12; i += 1) {

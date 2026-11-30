@@ -1,11 +1,12 @@
 import { ListChecks, Sun, SunDim, X } from "lucide-react";
-import type { WakeStatus } from "@/hooks/use-wake-lock";
+import type { KeepAwake } from "@/hooks/use-wake-lock";
 import type { TimerSummary } from "@/hooks/use-step-timers";
 import { formatClock } from "@/lib/step-timers";
 
 type Props = {
   title: string;
-  wake: WakeStatus;
+  awake: KeepAwake;
+  onToggleAwake: () => void;
   timers: TimerSummary[];
   wide: boolean;
   onIngredients: () => void;
@@ -14,24 +15,12 @@ type Props = {
   onClose: () => void;
 };
 
-const chip = "flex items-center gap-2 rounded-full bg-surface px-3.5 py-2 text-sm text-muted";
-
-export function CookHeader({ title, wake, timers, wide, onIngredients, onGoToStep, onClose }: Props) {
+export function CookHeader({ title, awake, onToggleAwake, timers, wide, onIngredients, onGoToStep, onClose }: Props) {
   const first = timers[0];
+  const on = awake.wanted && awake.status !== "unavailable";
   return (
     <header className="flex items-center gap-3 md:gap-4">
       <h1 className="min-w-0 truncate font-display text-[22px] font-bold md:text-3xl">{title}</h1>
-      {/* Status, not a button: on a phone just a small icon, so it does not look like the shopping list's toggle. */}
-      <span className={wide ? chip : "flex shrink-0 items-center text-muted"} role="status">
-        {wake === "active" ? (
-          <Sun size={16} className="shrink-0 text-offer" aria-hidden="true" />
-        ) : (
-          <SunDim size={16} className="shrink-0" aria-hidden="true" />
-        )}
-        <span className={wide ? "" : "sr-only"}>
-          {wake === "active" ? "Skærmen holdes tændt" : wake === "pending" ? "Holder skærmen tændt …" : "Skærmen kan gå i dvale"}
-        </span>
-      </span>
       <div className="flex-1" />
       {first ? (
         <button
@@ -46,6 +35,18 @@ export function CookHeader({ title, wake, timers, wide, onIngredients, onGoToSte
           {timers.length > 1 ? <span className="text-xs opacity-80">+{timers.length - 1}</span> : null}
         </button>
       ) : null}
+      <button
+        type="button"
+        onClick={onToggleAwake}
+        aria-pressed={on}
+        aria-label="Hold skærmen tændt"
+        title={on ? "Skærmen holdes tændt" : "Skærmen kan gå i dvale"}
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-0 md:h-12 md:w-12 ${
+          on ? "bg-accent text-on-accent" : "bg-surface text-ink-2 hover:text-ink"
+        }`}
+      >
+        {on ? <Sun size={20} aria-hidden="true" /> : <SunDim size={20} aria-hidden="true" />}
+      </button>
       {wide ? null : (
         <button
           type="button"

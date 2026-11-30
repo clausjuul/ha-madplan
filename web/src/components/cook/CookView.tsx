@@ -5,11 +5,12 @@ import { profileServings, targetServings } from "@madplan/domain";
 import { useBootstrap } from "@/api/queries";
 import { useIsWide } from "@/hooks/use-media";
 import { useStepTimers } from "@/hooks/use-step-timers";
-import { useWakeLock } from "@/hooks/use-wake-lock";
+import { COOKING_AWAKE, useKeepAwake } from "@/hooks/use-wake-lock";
 import { useBack } from "@/hooks/use-back";
 import { finishCooking, setCookStep, useCookSessions } from "@/lib/cook-session";
 import { clampServings, ingredientsForStep, scaledLines } from "@/lib/cook-model";
 import { detectTimer } from "@/lib/step-timers";
+import { notify } from "@/lib/notify";
 import { DishImage } from "@/components/ui/DishImage";
 import { ErrorState } from "@/components/ui/StatusViews";
 import { Sheet } from "@/components/ui/Sheet";
@@ -25,7 +26,8 @@ export function CookView({ dishId }: { dishId: string }) {
   const back = useBack({ name: "uge" });
   const bootstrap = useBootstrap();
   const wide = useIsWide();
-  const wake = useWakeLock();
+  const awake = useKeepAwake(COOKING_AWAKE);
+  const awakeTapped = useRef(false);
   const [chosenServings, setChosenServings] = useState<number>();
   const [drawer, setDrawer] = useState(false);
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
@@ -55,6 +57,26 @@ export function CookView({ dishId }: { dishId: string }) {
     back();
   };
   const forward = (): void => (step >= last ? finish() : go(1));
+
+  const toggleAwake = (): void => {
+    if (!awake.supported) {
+      notify("Denne browser kan ikke holde skærmen tændt (det kræver HTTPS). I Home Assistant-appen på Android kan det slås til under Indstillinger → Companion-app → Hold skærmen tændt.", 9000);
+    } else if (!awake.wanted || awake.status === "unavailable") {
+      awakeTapped.current = true;
+      if (awake.wanted) awake.retry();
+      else awake.setWanted(true);
+    } else {
+      awakeTapped.current = false;
+      awake.setWanted(false);
+      notify("Skærmen slukker igen som normalt.");
+    }
+  };
+  // The answer to a tap, once the browser has said yes or no.
+  useEffect(() => {
+    if (!awakeTapped.current || awake.status === "pending" || awake.status === "off") return;
+    awakeTapped.current = false;
+    notify(awake.status === "active" ? "Skærmen holdes tændt, mens du laver mad." : "Enheden tillod ikke at holde skærmen tændt. Er strømsparetilstand slået til?");
+  }, [awake.status]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
@@ -121,7 +143,8 @@ export function CookView({ dishId }: { dishId: string }) {
       >
         <CookHeader
           title={dish.name}
-          wake={wake}
+          awake={awake}
+          onToggleAwake={toggleAwake}
           timers={timers.active}
           wide={wide}
           onIngredients={() => setDrawer(true)}

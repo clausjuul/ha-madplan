@@ -5,9 +5,9 @@ export type WakeStatus = "pending" | "active" | "unavailable" | "off";
 /**
  * Keeps the screen on while mounted and `enabled` (Screen Wake Lock). The browser drops the lock when the tab
  * is hidden, so it is re-acquired when the page becomes visible again. Without support (or on plain http) the
- * status is "unavailable" so the UI can say so honestly.
+ * status is "unavailable" so the UI can say so honestly. A new `attempt` number asks again.
  */
-export function useWakeLock(enabled = true): WakeStatus {
+export function useWakeLock(enabled = true, attempt = 0): WakeStatus {
   const [status, setStatus] = useState<WakeStatus>(enabled ? "pending" : "off");
 
   useEffect(() => {
@@ -32,7 +32,8 @@ export function useWakeLock(enabled = true): WakeStatus {
         sentinel = lock;
         setStatus("active");
         lock.addEventListener("release", () => {
-          if (!cancelled) setStatus("pending");
+          // Hidden: asked for again when the page is back. Otherwise the system took it (e.g. battery saver).
+          if (!cancelled) setStatus(document.visibilityState === "visible" ? "unavailable" : "pending");
         });
       } catch {
         if (!cancelled) setStatus("unavailable");
@@ -51,29 +52,32 @@ export function useWakeLock(enabled = true): WakeStatus {
       document.removeEventListener("visibilitychange", onVisibility);
       void sentinel?.release().catch(() => undefined);
     };
-  }, [enabled]);
+  }, [enabled, attempt]);
 
   return status;
 }
 
-const KEEP_AWAKE_KEY = "madplan.shopping.keepAwake";
+/** Where the choice is remembered, and what it is until one is made. */
+export type KeepAwakeView = { key: string; initial: boolean };
+export const SHOPPING_AWAKE: KeepAwakeView = { key: "madplan.shopping.keepAwake", initial: false };
+export const COOKING_AWAKE: KeepAwakeView = { key: "madplan.cook.keepAwake", initial: true };
 
 /** True when this browser can keep the screen on (Screen Wake Lock API; needs HTTPS). */
 export const canKeepAwake = (): boolean =>
   typeof navigator !== "undefined" && "wakeLock" in navigator && (typeof window === "undefined" || window.isSecureContext);
 
-function loadWanted(): boolean {
+function loadWanted({ key, initial }: KeepAwakeView): boolean {
   try {
-    return window.localStorage.getItem(KEEP_AWAKE_KEY) === "1";
+    const stored = window.localStorage.getItem(key);
+    return stored === null ? initial : stored === "1";
   } catch {
-    return false;
+    return initial;
   }
 }
 
-function saveWanted(on: boolean): void {
+function saveWanted({ key }: KeepAwakeView, on: boolean): void {
   try {
-    if (on) window.localStorage.setItem(KEEP_AWAKE_KEY, "1");
-    else window.localStorage.removeItem(KEEP_AWAKE_KEY);
+    window.localStorage.setItem(key, on ? "1" : "0");
   } catch {
     // Private mode or blocked storage: the choice is just not remembered.
   }
@@ -85,16 +89,20 @@ export type KeepAwake = {
   status: WakeStatus;
   supported: boolean;
   setWanted: (on: boolean) => void;
+  /** Asks again after it failed; some browsers only allow it right after a tap. */
+  retry: () => void;
 };
 
-/** "Hold skærmen tændt" on the shopping list: opt-in, remembered per device, only while the view is open. */
-export function useKeepAwake(): KeepAwake {
+/** "Hold skærmen tændt": remembered per device and view, only while the view is open. */
+export function useKeepAwake(view: KeepAwakeView): KeepAwake {
   const supported = canKeepAwake();
-  const [wanted, setWantedState] = useState(() => supported && loadWanted());
-  const status = useWakeLock(wanted);
+  const [wanted, setWantedState] = useState(() => supported && loadWanted(view));
+  const [attempt, setAttempt] = useState(0);
+  const status = useWakeLock(wanted, attempt);
   const setWanted = useCallback((on: boolean) => {
-    saveWanted(on);
+    saveWanted(view, on);
     setWantedState(on);
-  }, []);
-  return { wanted, status, supported, setWanted };
+  }, [view]);
+  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+  return { wanted, status, supported, setWanted, retry };
 }
