@@ -1,5 +1,9 @@
 # Ændringer
 
+## 0.33.1
+
+- fix(cook): the sun in cooking mode is a button that keeps the screen on
+
 ## 0.33.0
 
 - feat(week): saved dishes can be picked for a day
