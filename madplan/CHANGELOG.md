@@ -1,5 +1,9 @@
 # Ændringer
 
+## 0.32.0
+
+- feat(library): saved dishes have their full recipe
+
 ## 0.31.1
 
 - fix(photos): HEIC photos from Samsung phones can be used
