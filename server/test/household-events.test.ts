@@ -15,7 +15,7 @@ const profile: Profile = {
 
 describe("household collections", () => {
   it("replaces fridge, pantry, profiles, settings and saved inspirations as a whole", async () => {
-    const { json, call } = setup();
+    const { json, call, deps } = setup();
     const settings: Settings = { globalExclusions: ["nødder"], preferredStores: ["netto"], preferredServings: 4 };
     const saved: InspirationRecipe = {
       id: "i1",
@@ -32,14 +32,16 @@ describe("household collections", () => {
     expect(await json("PUT", "profiles", [profile])).toEqual([profile]);
     expect(await json("PUT", "settings", settings)).toEqual(settings);
     expect(await json("PUT", "inspirations/saved", [saved])).toEqual([saved]);
+    await deps.jobs.settled();
 
     const boot = await json<BootstrapResponse>("GET", "bootstrap");
     expect(boot.fridge).toEqual([{ name: "Mælk", expiresOn: "2026-11-12", useFirst: true }]);
     expect(boot.pantry).toEqual(["salt", "peber"]);
     expect(boot.profiles).toEqual([profile]);
     expect(boot.settings).toEqual(settings);
-    expect(boot.savedInspirations).toEqual([saved]);
-    expect(boot.revision).toBe(5);
+    expect(boot.savedInspirations).toMatchObject([saved]);
+    // Five saves, and the outcome of fetching the saved dish's recipe.
+    expect(boot.revision).toBe(6);
 
     await json("PUT", "fridge", []);
     expect((await json<BootstrapResponse>("GET", "bootstrap")).fridge).toEqual([]);

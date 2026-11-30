@@ -106,7 +106,11 @@ export function App() {
               {route.name === "indkob" ? (
                 <ShoppingView {...(route.tab ? { tab: route.tab } : {})} />
               ) : route.name === "retter" ? (
-                <LibraryView {...(route.dishId ? { dishId: route.dishId } : {})} {...(route.tab ? { tab: route.tab } : {})} />
+                <LibraryView
+                  {...(route.dishId ? { dishId: route.dishId } : {})}
+                  {...(route.tab ? { tab: route.tab } : {})}
+                  {...(route.savedId ? { savedId: route.savedId } : {})}
+                />
               ) : (
                 <SettingsView {...(route.name === "indstillinger" && route.tab ? { tab: route.tab } : {})} />
               )}

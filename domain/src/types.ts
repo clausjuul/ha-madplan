@@ -140,6 +140,14 @@ export type InspirationRecipe = {
   imageUrl?: string;
 };
 
+/** The recipe behind a saved inspiration; "read" means AI read it from a page without recipe data. */
+export type FetchedRecipe =
+  | { ok: true; recipe: Omit<Dish, "id">; how: "structured" | "read"; /** The recipe check has run. */ checked: boolean }
+  | { ok: false; /** Danish, safe to show. */ message: string };
+
+/** `fetched` is filled in by the server; missing while the recipe is being fetched. */
+export type SavedInspiration = InspirationRecipe & { fetched?: FetchedRecipe };
+
 type DraftDayBase = {
   date: string;
   reason: string;

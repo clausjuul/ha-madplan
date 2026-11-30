@@ -18,6 +18,7 @@ import { Repo } from "./repo.ts";
 import { retireBuiltinDishes, tidyImportedDishes } from "./store-dishes.ts";
 import { reviewEarlierImports } from "./ai/recipe-review.ts";
 import { failInterruptedDrafts } from "./services/drafts.ts";
+import { fetchMissingRecipes } from "./services/saved-recipes.ts";
 import { fetchSupervisorTimeZone } from "./timezone.ts";
 
 const config = loadConfig();
@@ -77,6 +78,9 @@ void reviewEarlierImports(deps)
     if (names.length) console.log(`Opskrifter tjekket og rettet: ${names.join(", ")}`);
   })
   .catch((error: unknown) => console.error("Tjek af tidligere importerede opskrifter fejlede", error));
+
+// Dishes saved before recipes were fetched (or while the app stopped) get their recipe now.
+deps.jobs.start(fetchMissingRecipes(deps));
 
 const publisher = createPublisher(deps);
 publisher.start();

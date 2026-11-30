@@ -15,7 +15,7 @@ Madplan er familiens madplan i Home Assistant: planlæg aftensmaden dag for dag,
   Appen advarer, hvis en ret med samme navn findes i forvejen, også hvis den ligger i arkivet.
 
   Arkiverede retter vises ikke under Retter. De ligger under **Indstillinger → Arkiv**, hvor I kan gendanne dem. Historikken er bevaret.
-- **Opdag:** inspiration fra en samling af kendte retter. Med en OpenAI-nøgle kan appen også finde nye opskrifter på nettet fra godkendte opskriftssider.
+- **Opdag:** inspiration fra en samling af kendte retter. Med en OpenAI-nøgle kan appen også finde nye opskrifter på nettet fra godkendte opskriftssider. Trykker du **Gem til senere**, henter appen hele opskriften med det samme, og du kan læse den under **Gemt** (**Se opskrift**), også hvis siden senere forsvinder. Med OpenAI tjekkes ingredienserne, og sider uden opskriftsdata læses af AI.
 - **Planlæg:** en guide, der laver et forslag til flere dage ad gangen. "Hurtigt forslag" vælger blandt jeres egne retter uden AI. "Assist" (kræver OpenAI) kan også finde nye retter. Du ser forslaget igennem, låser det, du kan lide, og gemmer. **Lav om** viser de tre bedste alternativer til dagen med en kort begrundelse. Varer i køleskabet, der snart udløber, prioriteres højt.
 - **Planlæggeren lærer af jer:** den kigger på dagene lige før og efter planen, så I ikke får samme slags ret to dage i træk hen over et ugeskifte eller omkring låste dage. Den finder jeres faste mønstre i historikken (f.eks. "fredag er ofte pizza", "søndag må gerne tage længere tid") og bruger dem som bløde ønsker. Når I bytter en ret ud i et forslag (**Lav om** eller et andet valg), bliver den foreslået lidt sjældnere en tid. Det går over efter to måneder. Med Assist får AI'en én chance til at rette sit forslag, hvis det brød reglerne. **Tjekket mod jeres regler** viser også, hvis samme kategori står to dage i træk.
 - **Kogetilstand:** fuldskærm med ingredienser, trin, timere og skærmen tændt, mens du laver mad.
@@ -42,7 +42,7 @@ Indstillingerne findes under appens fane **Konfiguration**. Begge er valgfri, og
 
 | Indstilling | Hvad den gør |
 | --- | --- |
-| `openai_api_key` | Slår AI til: Assist-samtalen, "Assist"-motoren i Planlæg og at finde nye opskrifter i Opdag. Du skal selv oprette en nøgle hos OpenAI. **Brug af OpenAI koster penge** og afregnes direkte mellem dig og OpenAI efter forbrug. Appen bruger kun nøglen, når du aktivt beder om et AI-svar. |
+| `openai_api_key` | Slår AI til: Assist-samtalen, "Assist"-motoren i Planlæg og at finde nye opskrifter i Opdag. Du skal selv oprette en nøgle hos OpenAI. **Brug af OpenAI koster penge** og afregnes direkte mellem dig og OpenAI efter forbrug. Appen bruger kun nøglen, når du aktivt beder om et AI-svar, og når den henter og tjekker en opskrift (f.eks. når du gemmer en ret til senere). |
 | `voice_commands` | Til som standard. Opretter stemmekommandoer til Home Assistants Assist (se "Spørg med stemmen"). |
 | `ha_integration` | Til som standard. Installerer Madplans integration, så indkøbslisten bliver en to-do-liste og madplanen en kalender i Home Assistant (se "Indkøbsliste og kalender i Home Assistant"). |
 | `prej_api_key` | Valgfri. Henter ugens tilbud fra Netto og REMA 1000 via [Prej](https://prej.dk/api). Den gratis nøgle (25 kald i døgnet) er nok: se "Tilbud" nedenfor. |

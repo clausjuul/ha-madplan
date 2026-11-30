@@ -158,6 +158,7 @@ export function createHttpClient(): ApiClient {
     discover: (input) => request("POST", "api/discover", input),
     importInspiration: (recipe) => request("POST", "api/discover/import", { recipe }),
     saveInspirations: (recipes) => request("PUT", "api/inspirations/saved", recipes),
+    fetchSavedRecipe: (id) => request("POST", "api/inspirations/saved/recipe", { id }),
     weeklyPlans: (refresh) => request("GET", refresh ? "api/weekly-plans?refresh=1" : "api/weekly-plans"),
     offersStatus: () => request("GET", "api/offers/status"),
     offers: () => request("GET", "api/offers"),

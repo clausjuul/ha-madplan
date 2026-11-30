@@ -7,6 +7,7 @@ import {
   type ChangeTopic,
   type Dish,
   type InspirationRecipe,
+  type SavedInspiration,
   type WeeklyPlan,
 } from "@madplan/domain";
 import { ApiRequestError, type ApiClient } from "./client";
@@ -24,6 +25,7 @@ type LibraryMethods = Pick<
   | "discover"
   | "importInspiration"
   | "saveInspirations"
+  | "fetchSavedRecipe"
   | "weeklyPlans"
   | "offersStatus"
   | "offers"
@@ -94,6 +96,14 @@ let counter = 0;
 const newId = (): string => `custom-fake-${(counter += 1)}`;
 
 export function createFakeLibrary({ state, wait, emit, onImported, openai }: Context): LibraryMethods {
+  const storeRecipe = (id: string): SavedInspiration | undefined => {
+    const saved = state.savedInspirations.find((candidate) => candidate.id === id);
+    if (!saved) return undefined;
+    const { prepMinutes, sourceUrl, name } = saved;
+    saved.fetched = { ok: true, how: "structured", checked: true, recipe: { ...DEMO_IMPORT, name, prepMinutes, sourceUrl } };
+    emit(["inspirations"]);
+    return saved;
+  };
   const find = (id: string): Dish => {
     const dish = state.dishes.find((candidate) => candidate.id === id);
     if (!dish) throw new ApiRequestError(404, "not_found", "Retten findes ikke.");
@@ -234,9 +244,23 @@ export function createFakeLibrary({ state, wait, emit, onImported, openai }: Con
     },
     async saveInspirations(recipes) {
       await wait();
-      state.savedInspirations = structuredClone(recipes);
+      const before = new Map(state.savedInspirations.map((saved) => [saved.id, saved.fetched]));
+      state.savedInspirations = structuredClone(recipes).map((recipe) => {
+        const fetched = before.get(recipe.id);
+        return fetched ? { ...recipe, fetched } : recipe;
+      });
       emit(["inspirations"]);
+      // Like the server: the recipe arrives a little later.
+      for (const recipe of recipes) {
+        if (!before.get(recipe.id)) void wait().then(() => storeRecipe(recipe.id));
+      }
       return structuredClone(recipes);
+    },
+    async fetchSavedRecipe(id) {
+      await wait();
+      const saved = storeRecipe(id);
+      if (!saved) throw new ApiRequestError(404, "not_found", "Retten er ikke gemt (længere).");
+      return structuredClone(saved);
     },
 
     async offersStatus() {

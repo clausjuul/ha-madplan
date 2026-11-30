@@ -57,4 +57,14 @@ test("@integration importerer v1, opretter, arkiverer og gendanner en ret", asyn
   await expect(page.getByRole("heading", { name: "Arkiverede retter (1)" })).toBeVisible();
   await page.goto("/#/retter");
   await expect(page.getByRole("heading", { name: "Integrationsgryde" })).toBeVisible();
+
+  // 6. Save a dish for later: the server fetches its recipe (or says why not, e.g. without internet), and
+  //    the list can be saved again once the recipe is there.
+  await page.goto("/#/retter/opdag");
+  await page.getByRole("button", { name: "Gem til senere" }).first().click();
+  await page.getByRole("tab", { name: /^Gemt \(\d+\)$/u }).click();
+  await page.getByRole("link", { name: /^Se opskrift på /u }).first().click();
+  await expect(page.getByRole("heading", { name: "Ingredienser" }).or(page.getByRole("button", { name: "Prøv igen" }))).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Fjern fra gemte" }).click();
+  await expect(page.getByRole("tab", { name: /^Gemt/u })).toBeVisible();
 });

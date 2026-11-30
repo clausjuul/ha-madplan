@@ -1,8 +1,10 @@
 import type { DatabaseSync } from "node:sqlite";
 import type {
+  FetchedRecipe,
   FridgeItem,
   InspirationRecipe,
   Profile,
+  SavedInspiration,
   Settings,
   ShoppingListState,
 } from "@madplan/domain";
@@ -118,9 +120,28 @@ export function setShoppingState(db: DatabaseSync, state: ShoppingListState): vo
   );
 }
 
-export function getSavedInspirations(db: DatabaseSync): InspirationRecipe[] {
-  return all(db, "SELECT data FROM saved_inspirations ORDER BY position").map((row) =>
-    parseJson<InspirationRecipe>(row, "data", {} as InspirationRecipe),
+/** The saved dishes, each with its fetched recipe when there is one. */
+export function getSavedInspirations(db: DatabaseSync): SavedInspiration[] {
+  return all(db, "SELECT data FROM saved_inspirations ORDER BY position").map((row) => {
+    const recipe = parseJson<InspirationRecipe>(row, "data", {} as InspirationRecipe);
+    const fetched = recipe.sourceUrl ? getFetchedRecipe(db, recipe.sourceUrl) : undefined;
+    return fetched ? { ...recipe, fetched } : recipe;
+  });
+}
+
+export function getFetchedRecipe(db: DatabaseSync, sourceUrl: string): FetchedRecipe | undefined {
+  const row = one(db, "SELECT json FROM saved_recipes WHERE source_url = ?", sourceUrl);
+  return row ? parseJson<FetchedRecipe | undefined>(row, "json", undefined) : undefined;
+}
+
+export function putFetchedRecipe(db: DatabaseSync, sourceUrl: string, fetched: FetchedRecipe, fetchedAt: string): void {
+  run(
+    db,
+    `INSERT INTO saved_recipes (source_url, json, fetched_at) VALUES (?, ?, ?)
+     ON CONFLICT(source_url) DO UPDATE SET json = excluded.json, fetched_at = excluded.fetched_at`,
+    sourceUrl,
+    toJson(fetched),
+    fetchedAt,
   );
 }
 
@@ -137,6 +158,11 @@ export function setSavedInspirations(db: DatabaseSync, recipes: readonly Inspira
       recipe.id,
       toJson(recipe),
     );
+  }
+  const urls = new Set(recipes.map((recipe) => recipe.sourceUrl));
+  for (const row of all(db, "SELECT source_url FROM saved_recipes")) {
+    const url = text(row, "source_url");
+    if (!urls.has(url)) run(db, "DELETE FROM saved_recipes WHERE source_url = ?", url);
   }
 }
 

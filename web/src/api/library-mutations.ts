@@ -11,6 +11,7 @@ import type {
   FridgeItem,
   InspirationRecipe,
   Profile,
+  SavedInspiration,
   Settings,
 } from "@madplan/domain";
 import { notify } from "@/lib/notify";
@@ -39,7 +40,9 @@ export function useDishActions() {
     images: async (name: string): Promise<DishImageSuggestion[]> => (await api.findDishImages({ name })).images,
     importInspiration: (recipe: InspirationRecipe): Promise<ImportedDish> => after(api.importInspiration(recipe)),
     saveInspirations: (recipes: InspirationRecipe[]): Promise<InspirationRecipe[]> =>
-      after(api.saveInspirations(recipes)),
+      // The server keeps the recipes itself.
+      after(api.saveInspirations(recipes.map(({ fetched: _fetched, ...recipe }: SavedInspiration) => recipe))),
+    fetchSavedRecipe: (id: string): Promise<SavedInspiration> => after(api.fetchSavedRecipe(id)),
   };
 }
 

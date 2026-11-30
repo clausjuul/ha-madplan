@@ -23,6 +23,7 @@ import type {
   Settings,
   GroceryStore,
   RetailOffer,
+  SavedInspiration,
 } from "./types.ts";
 
 export type ApiError = {
@@ -54,7 +55,7 @@ export type BootstrapResponse = {
   fridge: FridgeItem[];
   pantry: string[];
   settings: Settings;
-  savedInspirations: InspirationRecipe[];
+  savedInspirations: SavedInspiration[];
   capabilities: Capabilities;
   /** True when the database is empty and a v1 import is offered. */
   isEmpty: boolean;
@@ -191,6 +192,8 @@ export type DraftDayPatch = { locked?: boolean; dishId?: string; variants?: Meal
 // POST api/discover             body DiscoverInput -> { recipes: InspirationRecipe[] }  (503 without OpenAI)
 // POST api/discover/import      body { recipe: InspirationRecipe } -> ImportedDish
 // PUT  api/inspirations/saved   body InspirationRecipe[] -> InspirationRecipe[]
+//   The server then fetches each new recipe in the background ("inspirations" event when it is there).
+// POST api/inspirations/saved/recipe body { id } -> SavedInspiration (tries the recipe page again; 404 if not saved)
 export type DiscoverInput = { request: string; cuisine: InspirationCuisine | "Alle" };
 
 // Weekly plans from Danish food sites ------------------------------------------------

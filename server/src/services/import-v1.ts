@@ -12,6 +12,7 @@ import {
   setSettings,
   setShoppingState,
 } from "../store-household.ts";
+import { fetchMissingRecipes } from "./saved-recipes.ts";
 import { putMeal } from "../store-meals.ts";
 
 /** Imports a stored v1 meal plan into an empty database, atomically. */
@@ -35,6 +36,7 @@ export function importV1(deps: Deps, body: unknown): ImportResult {
     setShoppingState(repo.db, weekList ?? { checked: [], extras: [] });
     setSavedInspirations(repo.db, data.savedInspirations);
   });
+  deps.jobs.start(fetchMissingRecipes(deps));
   return {
     warnings,
     counts: {

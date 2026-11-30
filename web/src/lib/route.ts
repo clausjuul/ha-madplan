@@ -3,7 +3,7 @@ import { dateKey, isDateKey, parseDateKey, startOfWeek } from "@madplan/domain";
 export type Route =
   | { name: "uge"; week?: string }
   | { name: "indkob"; tab?: ShoppingTab }
-  | { name: "retter"; dishId?: string; tab?: LibraryTab }
+  | { name: "retter"; dishId?: string; tab?: LibraryTab; savedId?: string }
   | { name: "planlaeg"; week?: string }
   | { name: "indstillinger"; tab?: SettingsTab }
   | { name: "lav-mad"; dishId: string };
@@ -23,7 +23,7 @@ export const mondayOf = (key: string): string => dateKey(startOfWeek(parseDateKe
 
 /** Parses a router pathname ("/uge/2026-11-09") or a legacy hash ("#/uge/2026-11-09"). */
 export function parsePath(path: string): Route {
-  const [first = "", second = ""] = path.replace(/^#?\/?/u, "").split("/");
+  const [first = "", second = "", third = ""] = path.replace(/^#?\/?/u, "").split("/");
   switch (first) {
     case "indkob":
       return second === "tilbud" ? { name: "indkob", tab: second } : { name: "indkob" };
@@ -32,6 +32,7 @@ export function parsePath(path: string): Route {
     case "indstillinger":
       return SETTINGS_TABS.includes(second) ? { name: "indstillinger", tab: second as SettingsTab } : { name: "indstillinger" };
     case "retter":
+      if (second === "gemt" && third) return { name: "retter", tab: second, savedId: decodeURIComponent(third) };
       if (second === "opdag" || second === "ugens" || second === "gemt") return { name: "retter", tab: second };
       return second ? { name: "retter", dishId: decodeURIComponent(second) } : { name: "retter" };
     case "lav-mad":
@@ -52,6 +53,7 @@ export function routePath(route: Route): string {
       return `/lav-mad/${encodeURIComponent(route.dishId)}`;
     case "retter":
       if (route.dishId) return `/retter/${encodeURIComponent(route.dishId)}`;
+      if (route.savedId) return `/retter/gemt/${encodeURIComponent(route.savedId)}`;
       return route.tab ? `/retter/${route.tab}` : "/retter";
     case "indkob":
       return route.tab ? `/indkob/${route.tab}` : "/indkob";

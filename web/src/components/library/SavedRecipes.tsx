@@ -29,6 +29,8 @@ export function SavedRecipes({ data }: { data: BootstrapResponse }) {
           <InspirationCard
             recipe={recipe}
             badge={recipe.cuisine === "International" ? recipe.sourceName : recipe.cuisine}
+            recipeHref={routePath({ name: "retter", tab: "gemt", savedId: recipe.id })}
+            {...(recipe.fetched?.ok ? {} : { note: recipe.fetched ? "Opskriften kunne ikke hentes" : "Henter opskriften…" })}
             saved={savedIds.has(recipe.id)}
             busy={adding === recipe.id}
             onToggleSave={() => toggleSave(recipe)}

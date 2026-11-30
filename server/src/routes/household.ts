@@ -1,7 +1,10 @@
 import type { Hono } from "hono";
 import type { Deps } from "../deps.ts";
+import { notFound } from "../errors.ts";
 import { readJson } from "../http.ts";
+import { fetchMissingRecipes, fetchSavedRecipe } from "../services/saved-recipes.ts";
 import {
+  getSavedInspirations,
   setFridge,
   setPantry,
   setProfiles,
@@ -9,7 +12,7 @@ import {
   setSettings,
 } from "../store-household.ts";
 import * as v from "../validate.ts";
-import { strList } from "../validate-basic.ts";
+import { rec, strList } from "../validate-basic.ts";
 
 /** Small household collections that clients replace as a whole. */
 export function householdRoutes(api: Hono, deps: Deps): void {
@@ -42,6 +45,16 @@ export function householdRoutes(api: Hono, deps: Deps): void {
   api.put("/inspirations/saved", async (c) => {
     const recipes = v.inspirations(await readJson(c));
     repo.mutate(["inspirations"], () => setSavedInspirations(repo.db, recipes));
+    deps.jobs.start(fetchMissingRecipes(deps));
     return c.json(recipes);
+  });
+
+  api.post("/inspirations/saved/recipe", async (c) => {
+    const { id } = rec(await readJson(c), "Opskrift");
+    const find = () => getSavedInspirations(repo.db).find((saved) => saved.id === id);
+    const saved = find();
+    if (!saved) throw notFound("Retten er ikke gemt (længere).");
+    await fetchSavedRecipe(deps, saved.sourceUrl);
+    return c.json(find() ?? saved);
   });
 }

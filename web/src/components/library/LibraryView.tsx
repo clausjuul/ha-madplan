@@ -11,17 +11,18 @@ import { AddDishSheet } from "./AddDishSheet";
 import { DishFormSheet } from "./DishFormSheet";
 import { OurDishes } from "./OurDishes";
 import { RecipeDetail } from "./RecipeDetail";
+import { SavedRecipeDetail } from "./SavedRecipeDetail";
 import { SavedRecipes } from "./SavedRecipes";
 import { WeeklyPlans } from "./WeeklyPlans";
 
-type Props = { dishId?: string; tab?: LibraryTab };
+type Props = { dishId?: string; tab?: LibraryTab; savedId?: string };
 
 const tabClass = (active: boolean): string =>
   `flex h-11 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[15px] no-underline sm:px-5 ${
     active ? "bg-ink font-semibold text-ground" : "font-medium text-ink-2 hover:text-ink"
   }`;
 
-export function LibraryView({ dishId, tab }: Props) {
+export function LibraryView({ dishId, tab, savedId }: Props) {
   const today = useToday();
   const bootstrap = useBootstrap();
   const data = bootstrap.data;
@@ -44,6 +45,8 @@ export function LibraryView({ dishId, tab }: Props) {
         <Link to={routePath({ name: "retter" })} className="text-accent">Tilbage til retterne</Link>
       </div>
     );
+  } else if (savedId) {
+    body = <SavedRecipeDetail id={savedId} data={data} />;
   } else {
     body = (
       <>

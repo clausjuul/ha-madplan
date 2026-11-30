@@ -7,7 +7,7 @@ import { markReviewed, reviewRecipe } from "../ai/recipe-review.ts";
 import type { Deps } from "../deps.ts";
 import { badRequest, unavailable } from "../errors.ts";
 import { readJson } from "../http.ts";
-import { rememberRecipes, seenRecipes } from "../store-household.ts";
+import { getFetchedRecipe, rememberRecipes, seenRecipes } from "../store-household.ts";
 import { saveDish } from "../store-dishes.ts";
 import { snapshot } from "../state.ts";
 import { discoverInput, inspirations } from "../validate.ts";
@@ -46,8 +46,17 @@ export function discoveryRoutes(api: Hono, deps: Deps): void {
     const body = rec(await readJson(c), "Import");
     const [recipe] = inspirations([body.recipe]);
     if (!recipe) throw badRequest("Opskriften mangler.");
-    const fetched = await importRecipeFromUrl(recipe.sourceUrl, deps.fetch, AbortSignal.timeout(15_000));
-    const { recipe: parsed, review } = await reviewRecipe(deps.openai, deps.config.planModel, fetched, AbortSignal.timeout(45_000));
+    // A dish saved for later already has its recipe, also when the page is gone by now.
+    const stored = getFetchedRecipe(repo.db, recipe.sourceUrl);
+    const { recipe: parsed, review } =
+      stored?.ok && (stored.checked || stored.how === "read")
+        ? { recipe: stored.recipe, review: { checked: stored.checked, changes: [] } }
+        : await reviewRecipe(
+            deps.openai,
+            deps.config.planModel,
+            stored?.ok ? stored.recipe : await importRecipeFromUrl(recipe.sourceUrl, deps.fetch, AbortSignal.timeout(15_000)),
+            AbortSignal.timeout(45_000),
+          );
     const dish: Dish = { ...parsed, id: `custom-${randomUUID()}`, custom: true, category: recipe.cuisine };
     if (recipe.imageKey) dish.imageKey = recipe.imageKey;
     else if (recipe.imageUrl && !dish.imageUrl) dish.imageUrl = recipe.imageUrl;

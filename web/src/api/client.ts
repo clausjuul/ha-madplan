@@ -28,6 +28,7 @@ import type {
   PlanDraftRecord,
   PlanRequest,
   Profile,
+  SavedInspiration,
   Settings,
   ShoppingList,
   ShoppingQuery,
@@ -102,6 +103,8 @@ export interface ApiClient {
   discover(input: DiscoverInput): Promise<{ recipes: InspirationRecipe[] }>;
   importInspiration(recipe: InspirationRecipe): Promise<ImportedDish>;
   saveInspirations(recipes: InspirationRecipe[]): Promise<InspirationRecipe[]>;
+  /** Tries again to fetch the recipe of a saved dish. */
+  fetchSavedRecipe(id: string): Promise<SavedInspiration>;
   /** This week's meal plans from Danish food sites; `refresh` asks the server to fetch again. */
   weeklyPlans(refresh?: boolean): Promise<WeeklyPlansResponse>;
 

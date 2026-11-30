@@ -33,5 +33,12 @@ export function useInspirationActions(saved: InspirationRecipe[]) {
       .finally(() => setAdding(undefined));
   };
 
-  return { savedIds, adding, toggleSave, add };
+  /** Tries again to fetch a saved dish's recipe; never rejects. */
+  const retryRecipe = (id: string): Promise<void> =>
+    actions
+      .fetchSavedRecipe(id)
+      .then(() => undefined)
+      .catch((error: unknown) => notify(errorMessage(error)));
+
+  return { savedIds, adding, toggleSave, add, retryRecipe };
 }

@@ -61,6 +61,12 @@ test("gem til senere vises under Gemt", async ({ page }) => {
   await page.getByRole("heading", { name: "Fra samlingen" }).waitFor();
   await page.getByRole("button", { name: "Gem til senere" }).first().click();
   await page.getByRole("tab", { name: "Gemt (1)" }).click();
+  await page.getByRole("link", { name: /^Se opskrift på /u }).click();
+  await expect(page.getByRole("heading", { name: "Ingredienser" })).toBeVisible();
+  await expect(page.getByText("250 g røde linser")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Fremgangsmåde" })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}\\gemt-opskrift-1280x800.png` });
+  await page.getByRole("link", { name: "Gemte retter" }).click();
   await expect(page.getByRole("button", { name: /^Fjern .* fra gemte$/u })).toHaveCount(1);
   await page.getByRole("button", { name: /^Fjern .* fra gemte$/u }).click();
   await expect(page.getByText("Du har ikke gemt nogen retter endnu.")).toBeVisible();
