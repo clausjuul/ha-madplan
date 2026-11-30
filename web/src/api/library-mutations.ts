@@ -15,6 +15,7 @@ import type {
   Settings,
 } from "@madplan/domain";
 import { notify } from "@/lib/notify";
+import type { SavedPick } from "@/lib/saved-picks";
 import { ApiRequestError } from "./client";
 import { useApi } from "./provider";
 import { queryKeys } from "./queries";
@@ -42,6 +43,17 @@ export function useDishActions() {
     saveInspirations: (recipes: InspirationRecipe[]): Promise<InspirationRecipe[]> =>
       // The server keeps the recipes itself.
       after(api.saveInspirations(recipes.map(({ fetched: _fetched, ...recipe }: SavedInspiration) => recipe))),
+    /** The dish behind a saved dish: created from its recipe, or brought back when it was archived. */
+    dishFromSaved: async ({ saved, dish, exists }: SavedPick): Promise<Dish> => {
+      if (exists && !dish.archivedAt) return dish;
+      const { fetched: _fetched, ...recipe } = saved;
+      const ready = await after<Dish>(exists ? api.restoreDish(dish.id) : api.importInspiration(recipe));
+      // In the cache at once, so the day it is put on can show it before the refresh is back.
+      queryClient.setQueryData<BootstrapResponse>(queryKeys.bootstrap, (current) =>
+        current ? { ...current, dishes: [...current.dishes.filter((other) => other.id !== ready.id), ready] } : current,
+      );
+      return ready;
+    },
     fetchSavedRecipe: (id: string): Promise<SavedInspiration> => after(api.fetchSavedRecipe(id)),
   };
 }

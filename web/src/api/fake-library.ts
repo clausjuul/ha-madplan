@@ -228,6 +228,11 @@ export function createFakeLibrary({ state, wait, emit, onImported, openai }: Con
     },
     async importInspiration(recipe) {
       await wait();
+      // Like the server: a saved dish is made from its stored recipe.
+      const stored = state.savedInspirations.find((saved) => saved.sourceUrl === recipe.sourceUrl)?.fetched;
+      if (stored?.ok) {
+        return replace({ ...stored.recipe, id: newId(), category: recipe.cuisine, ...(recipe.imageKey ? { imageKey: recipe.imageKey } : {}) });
+      }
       return replace({
         id: newId(),
         name: recipe.name.replace(/^Demo: /u, ""),

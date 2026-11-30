@@ -78,6 +78,7 @@ export function StepWishes({ form, onChange, data, today }: Props) {
             <RequiredDishes
               selected={form.requiredDishIds}
               dishes={data.dishes}
+              saved={data.savedInspirations}
               meals={data.meals}
               today={today}
               feasibility={feasibility}

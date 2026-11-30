@@ -72,6 +72,35 @@ test("gem til senere vises under Gemt", async ({ page }) => {
   await expect(page.getByText("Du har ikke gemt nogen retter endnu.")).toBeVisible();
 });
 
+test("en gemt ret kan vælges til en dag og bliver en af vores retter", async ({ page }) => {
+  await open(page, "#/retter/opdag", PHONE);
+  await page.getByRole("button", { name: "Gem til senere" }).first().click();
+  await page.getByRole("tab", { name: "Gemt (1)" }).click();
+  await page.getByRole("button", { name: /^Fjern .* fra gemte$/u }).waitFor();
+  await expect(page.getByRole("heading", { level: 3 })).toHaveCount(1);
+  const name = await page.getByRole("heading", { level: 3 }).innerText();
+  await page.getByRole("link", { name: "Uge", exact: true }).click();
+  const pick = async (day: RegExp) => {
+    await page.getByRole("button", { name: day }).click();
+    await page.getByRole("button", { name: /Skift ret/u }).click();
+    await page.getByRole("button", { name: "Gemte (1)" }).click();
+    return page.getByRole("dialog").getByRole("listitem").getByRole("button", { name });
+  };
+  const row = await pick(/Handlinger for Tirsdag 10\./u);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}\\vaelg-gemt-390x844.png` });
+  await row.click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(name)).toHaveCount(1);
+
+  // Picked again: the same dish, not a copy.
+  await (await pick(/Handlinger for Onsdag 11\./u)).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(name)).toHaveCount(2);
+  await page.getByRole("link", { name: "Retter", exact: true }).click();
+  await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(1);
+});
+
 test("indstillinger", async ({ page }) => {
   await open(page, "#/indstillinger", TABLET);
   await page.getByRole("heading", { name: "Familien" }).waitFor();

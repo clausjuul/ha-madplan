@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import {
   eatenHistory,
@@ -7,7 +7,11 @@ import {
   weekdayName,
   type Dish,
   type MealMap,
+  type SavedInspiration,
 } from "@madplan/domain";
+import { errorMessage, useDishActions } from "@/api/library-mutations";
+import { notify } from "@/lib/notify";
+import { savedPicks, type SavedPick } from "@/lib/saved-picks";
 import { Sheet } from "@/components/ui/Sheet";
 import { DishImage } from "@/components/ui/DishImage";
 
@@ -17,6 +21,8 @@ type Props = {
   dishes: readonly Dish[];
   meals: MealMap;
   today: string;
+  /** Dishes saved for later; a picked one is added to the dishes first. */
+  saved: readonly SavedInspiration[];
   onPick: (dishId: string) => void;
   onClose: () => void;
   /** Return a short Danish reason to show a dish as unavailable (it can then not be picked). */
@@ -26,6 +32,11 @@ type Props = {
   /** Good fits for the day, shown first (before searching) with their reason. */
   suggested?: readonly { dishId: string; reason: string }[];
 };
+
+const tabClass = (active: boolean): string =>
+  `flex h-11 flex-1 items-center justify-center rounded-full px-4 text-[15px] ${
+    active ? "bg-ink font-semibold text-ground" : "font-medium text-ink-2 hover:text-ink"
+  }`;
 
 /** dishId -> "Allerede fredag" for the dishes on the other days (the first day wins). */
 export function plannedLabels(days: readonly { date: string; dishId: string | undefined }[], except: string): Map<string, string> {
@@ -37,27 +48,57 @@ export function plannedLabels(days: readonly { date: string; dishId: string | un
   return labels;
 }
 
-export function DishPickerSheet({ open, dayLabel, dishes, meals, today, onPick, onClose, disabledReason, planned, suggested }: Props) {
+export function DishPickerSheet({ open, dayLabel, dishes, saved, meals, today, onPick, onClose, disabledReason, planned, suggested }: Props) {
   const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<"own" | "saved">("own");
+  const [adding, setAdding] = useState<string | null>(null);
+  const actions = useDishActions();
+  // Closing the sheet cancels a pick that is still being added.
+  const attempt = useRef(0);
   const lastEaten = useMemo(() => lastEatenByDish(eatenHistory(meals, today)), [meals, today]);
   const visible = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase("da-DK");
-    return dishes
-      .filter((dish) => !dish.archivedAt)
-      .filter(
-        (dish) =>
-          !needle ||
-          dish.name.toLocaleLowerCase("da-DK").includes(needle) ||
-          dish.category.toLocaleLowerCase("da-DK").includes(needle) ||
-          dish.ingredients.some((ingredient) => ingredient.toLocaleLowerCase("da-DK").includes(needle)),
-      )
-      .sort((a, b) => a.name.localeCompare(b.name, "da-DK"));
-  }, [dishes, query]);
+    const matches = (dish: Dish): boolean =>
+      !needle ||
+      dish.name.toLocaleLowerCase("da-DK").includes(needle) ||
+      dish.category.toLocaleLowerCase("da-DK").includes(needle) ||
+      dish.ingredients.some((ingredient) => ingredient.toLocaleLowerCase("da-DK").includes(needle));
+    return {
+      own: dishes.filter((dish) => !dish.archivedAt && matches(dish)).sort((a, b) => a.name.localeCompare(b.name, "da-DK")),
+      saved: savedPicks(saved, dishes).filter((pick) => matches(pick.dish) || matches({ ...pick.dish, name: pick.saved.name })),
+    };
+  }, [dishes, saved, query]);
 
-  const close = (): void => {
+  const reset = (): void => {
+    attempt.current += 1;
     setQuery("");
+    setTab("own");
+    setAdding(null);
+  };
+  const close = (): void => {
+    reset();
     onClose();
   };
+  const pickSaved = async (pick: SavedPick): Promise<void> => {
+    const mine = (attempt.current += 1);
+    setAdding(pick.saved.id);
+    try {
+      const dish = await actions.dishFromSaved(pick);
+      if (mine !== attempt.current) return;
+      reset();
+      onPick(dish.id);
+    } catch (error) {
+      if (mine !== attempt.current) return;
+      setAdding(null);
+      notify(errorMessage(error));
+    }
+  };
+  const searching = query.trim() !== "";
+  // While searching, both kinds are shown: the dish may be in either.
+  const showOwn = searching ? visible.own.length > 0 : tab === "own" || saved.length === 0;
+  // Own dishes are listed above when searching, so a saved dish that is one of them is not repeated.
+  const savedRows = searching ? visible.saved.filter((pick) => !pick.exists || pick.dish.archivedAt) : visible.saved;
+  const showSaved = searching ? savedRows.length > 0 : !showOwn;
   const byId = new Map(dishes.map((dish) => [dish.id, dish]));
   const fits = query.trim()
     ? []
@@ -66,17 +107,19 @@ export function DishPickerSheet({ open, dayLabel, dishes, meals, today, onPick, 
         return dish && !dish.archivedAt ? [{ dish, reason: entry.reason }] : [];
       });
 
-  const row = (dish: Dish, line?: string) => {
+  const row = (dish: Dish, line?: string, pick?: SavedPick) => {
     const last = lastEaten.get(dish.id);
-    const blocked = disabledReason?.(dish);
+    const blocked = pick?.unavailable ?? disabledReason?.(dish);
+    const busy = pick !== undefined && adding === pick.saved.id;
     const already = planned?.get(dish.id);
     return (
-      <li key={dish.id}>
+      <li key={pick ? `saved-${pick.saved.id}` : dish.id}>
         <button
           type="button"
-          disabled={blocked !== undefined}
+          disabled={blocked !== undefined || adding !== null}
           onClick={() => {
-            setQuery("");
+            if (pick) return void pickSaved(pick);
+            reset();
             onPick(dish.id);
           }}
           className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl p-2 text-left text-ink hover:bg-raised disabled:opacity-45 disabled:hover:bg-transparent"
@@ -90,7 +133,7 @@ export function DishPickerSheet({ open, dayLabel, dishes, meals, today, onPick, 
               ) : null}
             </span>
             <span className="block text-[13px] text-muted">
-              {blocked ?? line ?? `${dish.prepMinutes} min · ${last ? `Sidst spist ${formatShortDate(last)}` : "Ikke spist endnu"}`}
+              {busy ? "Tilføjer retten…" : blocked ?? line ?? `${dish.prepMinutes} min · ${last ? `Sidst spist ${formatShortDate(last)}` : "Ikke spist endnu"}`}
             </span>
           </span>
         </button>
@@ -116,16 +159,28 @@ export function DishPickerSheet({ open, dayLabel, dishes, meals, today, onPick, 
             className="h-12 w-full rounded-full bg-raised pl-11 pr-4 text-base text-ink placeholder:text-muted"
           />
         </label>
+        {saved.length > 0 && !searching ? (
+          <div role="group" aria-label="Vis" className="mx-3 flex gap-1 rounded-full bg-raised p-1">
+            <button type="button" aria-pressed={tab === "own"} onClick={() => setTab("own")} className={tabClass(tab === "own")}>
+              Vores
+            </button>
+            <button type="button" aria-pressed={tab === "saved"} onClick={() => setTab("saved")} className={tabClass(tab === "saved")}>
+              Gemte ({saved.length})
+            </button>
+          </div>
+        ) : null}
         <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-0">
-          {fits.length > 0 ? (
+          {showOwn && fits.length > 0 ? (
             <>
               <li className="px-3 pb-1 pt-2 text-sm font-semibold text-muted">Passer godt</li>
               {fits.map((entry) => row(entry.dish, `${entry.dish.prepMinutes} min · ${entry.reason}`))}
               <li className="px-3 pb-1 pt-4 text-sm font-semibold text-muted">Alle retter</li>
             </>
           ) : null}
-          {visible.map((dish) => row(dish))}
-          {visible.length === 0 ? (
+          {showOwn ? visible.own.map((dish) => row(dish)) : null}
+          {showSaved && searching ? <li className="px-3 pb-1 pt-4 text-sm font-semibold text-muted">Gemte retter</li> : null}
+          {showSaved ? savedRows.map((pick) => row(pick.dish, `${pick.dish.prepMinutes} min · ${pick.saved.sourceName}`, pick)) : null}
+          {(showOwn ? visible.own.length : 0) + (showSaved ? savedRows.length : 0) === 0 ? (
             <li className="px-4 py-10 text-center text-[15px] text-muted">
               {query.trim() ? `Ingen retter matcher “${query}”.` : "I har ingen retter endnu. Tilføj dem under Retter."}
             </li>

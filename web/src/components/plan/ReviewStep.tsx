@@ -129,6 +129,7 @@ export function ReviewStep({ draft, data, today, actions, onApply, onDiscard }: 
         open={pickDate !== null}
         dayLabel={pickLabel}
         dishes={data.dishes}
+        saved={data.savedInspirations}
         meals={data.meals}
         today={today}
         planned={plannedLabels(draft.days.map((day) => ({ date: day.date, dishId: day.dishId ?? day.newDish?.id })), pickDate ?? "")}

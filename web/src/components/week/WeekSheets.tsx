@@ -98,6 +98,7 @@ export function WeekSheets({ sheet, setSheet, data, today, actions }: Props) {
         open={sheet?.kind === "picker"}
         dayLabel={day?.longLabel ?? ""}
         dishes={data.dishes}
+        saved={data.savedInspirations}
         meals={data.meals}
         today={today}
         planned={planned}
