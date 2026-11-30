@@ -1,5 +1,9 @@
 # Ændringer
 
+## 0.33.0
+
+- feat(week): saved dishes can be picked for a day
+
 ## 0.32.0
 
 - feat(library): saved dishes have their full recipe
