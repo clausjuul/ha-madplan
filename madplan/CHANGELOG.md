@@ -1,5 +1,9 @@
 # Ændringer
 
+## 0.33.2
+
+- docs(plans): offers from eTilbudsavis and REMA 1000 normal prices
+
 ## 0.33.1
 
 - fix(cook): the sun in cooking mode is a button that keeps the screen on
