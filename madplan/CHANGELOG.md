@@ -1,5 +1,9 @@
 # Ændringer
 
+## 0.34.0
+
+- feat(shopping): ordinary prices from REMA 1000's own catalog
+
 ## 0.33.2
 
 - docs(plans): offers from eTilbudsavis and REMA 1000 normal prices
