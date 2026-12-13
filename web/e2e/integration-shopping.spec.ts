@@ -30,3 +30,14 @@ test("@integration a checked shopping item survives a reload", async ({ page, re
   if ((await basket.getAttribute("aria-expanded")) === "false") await basket.click();
   await expect(page.locator("li button[aria-pressed=true]").filter({ hasText: name })).toBeVisible();
 });
+
+test("@integration the stores settings show REMA 1000's catalog status from the server", async ({ page, request }) => {
+  const status = await request.get("/api/offers/status");
+  expect(status.ok()).toBeTruthy();
+  // The integration server never fetches the catalog (MADPLAN_REMA_CATALOG=0), so it is empty here.
+  expect((await status.json()) as unknown).toMatchObject({ catalog: { syncedAt: null, count: 0, error: null, syncing: false } });
+
+  await page.goto("/#/indstillinger/butikker");
+  await expect(page.getByRole("heading", { name: "Butikker og tilbud" })).toBeVisible();
+  await expect(page.getByText(/Normalpriser fra REMA 1000: ikke hentet endnu/u)).toBeVisible();
+});

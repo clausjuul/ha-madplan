@@ -11,6 +11,7 @@ import { HttpError } from "../errors.ts";
 import { todayKey } from "../state.ts";
 import { getSettings } from "../store-household.ts";
 import { clockIn } from "../timezone.ts";
+import { catalogSyncFor } from "./catalog.ts";
 import { fetchOffersPage, PAGE_SIZE, PrejError } from "./prej.ts";
 import { callsOn, chainStatus, CHAINS, countCall, markFailed, markSynced, noteRemaining, replaceOffers } from "./store.ts";
 
@@ -49,6 +50,7 @@ export function offersStatus(deps: Deps, syncing = false): OffersStatus {
     callLimit: CALL_LIMIT,
     remaining,
     syncing,
+    catalog: catalogSyncFor(deps).status(),
   };
 }
 

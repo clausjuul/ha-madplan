@@ -242,6 +242,14 @@ export type OfferChainStatus = {
   /** Danish, when the last attempt failed (the previous offers are kept). */
   error: string | null;
 };
+/** REMA 1000's own catalog (ordinary prices on the shopping list), fetched about once a week. */
+export type CatalogStatus = {
+  syncedAt: string | null;
+  count: number;
+  /** Danish, when the last attempt failed (the previous catalog is kept). */
+  error: string | null;
+  syncing: boolean;
+};
 export type OffersStatus = {
   configured: boolean;
   chains: OfferChainStatus[];
@@ -251,6 +259,7 @@ export type OffersStatus = {
   /** What Prej last said is left of the key's daily quota (shared with anything else using the key). */
   remaining: number | null;
   syncing: boolean;
+  catalog: CatalogStatus;
 };
 
 // Assist (chat) -----------------------------------------------------------------

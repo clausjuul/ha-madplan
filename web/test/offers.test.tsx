@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import type { OffersStatus, RetailOffer, ShoppingList } from "@madplan/domain";
 import { PhoneHeader } from "../src/components/shell/PhoneChrome";
 import { capGroups, decorateOffers, filterShown, NO_FILTERS, sortAndGroup } from "../src/lib/offers-view";
-import { offerLines } from "../src/components/settings/StoresSection";
+import { catalogLine, offerLines } from "../src/components/settings/StoresSection";
 import { cheapestLine } from "../src/components/shopping/PriceSummary";
 import { keysForTopics, queryKeys } from "../src/api/queries";
 import { addWatch, productSuggestions, toggleProduct, WatchSection } from "../src/components/shopping/WatchSection";
@@ -12,6 +12,7 @@ import { productLabel } from "@madplan/domain";
 
 const status = (chains: OffersStatus["chains"]): OffersStatus => ({
   configured: true, chains, callsToday: 4, callLimit: 20, remaining: 21, syncing: false,
+  catalog: { syncedAt: null, count: 0, error: null, syncing: false },
 });
 
 describe("offers in the UI", () => {
@@ -24,6 +25,16 @@ describe("offers in the UI", () => {
     expect(lines[1]).toBe("REMA 1000: ikke hentet endnu");
     const failed = offerLines(status([{ chain: "netto", syncedAt: "2026-11-14T05:00:00.000Z", asOf: null, count: 90, error: "Prej afviste nøglen." }]));
     expect(failed[0]).toMatch(/^Netto: Prej afviste nøglen\. \(viser 90 tilbud/u);
+  });
+
+  it("describes REMA 1000's catalog of ordinary prices, and a failure next to the catalog still used", () => {
+    expect(catalogLine({ syncedAt: null, count: 0, error: null, syncing: false })).toBe("Normalpriser fra REMA 1000: ikke hentet endnu");
+    expect(catalogLine({ syncedAt: "2026-12-13T10:56:00.000Z", count: 3849, error: null, syncing: false })).toMatch(
+      /^Normalpriser fra REMA 1000: 3\.849 varer, hentet /u,
+    );
+    expect(catalogLine({ syncedAt: "2026-12-06T10:56:00.000Z", count: 3800, error: "Kunne ikke kontakte REMA 1000.", syncing: false })).toMatch(
+      /^Normalpriser fra REMA 1000: Kunne ikke kontakte REMA 1000\. \(bruger 3\.800 varer/u,
+    );
   });
 
   it("names the cheapest store only when both can be compared", () => {

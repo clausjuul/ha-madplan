@@ -100,6 +100,31 @@ function tokensMatch(tokens: readonly string[], offer: Pick<RetailOffer, "name">
   );
 }
 
+/** Endings that keep a word the same product ("peberfrugt" / "peberfrugter", "løg" / "løgene"). */
+const SAME_WORD_ENDINGS = new Set(["", "e", "r", "er", "en", "et", "ne", "erne", "ene", "s"]);
+const sameWord = (token: string, word: string): boolean =>
+  word.startsWith(token)
+    ? SAME_WORD_ENDINGS.has(word.slice(token.length))
+    : word.length >= 3 && token.startsWith(word) && SAME_WORD_ENDINGS.has(token.slice(word.length));
+
+/** Words in a product name that do not make it another product. Cuts are not among them: "KYLLING TERN" is cold cuts. */
+const PLAIN_PRODUCT_WORDS = new Set([
+  "øko", "økologisk", "økologiske", "dansk", "danske", "frisk", "friske", "fersk", "ferske", "kogt", "kogte",
+  "store", "stor", "små", "grov", "groft", "fin", "fint", "i", "og", "med", "af", "kl",
+]);
+
+/**
+ * Stricter than offer matching, for a whole shop catalog: every ingredient word must be a whole word of
+ * the product name ("løg" finds "LØG", never "LØGPULVER"; "mælk" never "MÆLKESNITTE"). Returns the
+ * number of other meaningful words in the name (0 = the plain product), or null when it does not match.
+ */
+export function catalogMatch(tokens: readonly string[], product: Pick<RetailOffer, "name">): number | null {
+  if (!tokensMatch(tokens, product)) return null;
+  const { words: productWords } = prepare(product);
+  if (!tokens.every((token) => productWords.some((word) => sameWord(token, word)))) return null;
+  return productWords.filter((word) => !PLAIN_PRODUCT_WORDS.has(word) && !tokens.some((token) => sameWord(token, word))).length;
+}
+
 /** Running on `asOf` (inclusive), per the offer's own dates. */
 export function offerCurrent(offer: Pick<RetailOffer, "validFrom" | "validUntil">, asOf: string): boolean {
   return offer.validUntil >= asOf && (offer.validFrom === null || offer.validFrom <= asOf);

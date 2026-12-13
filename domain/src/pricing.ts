@@ -1,5 +1,7 @@
 import { normalizeItem } from "./ingredients.ts";
 import type { IngredientUnit, ShoppingCategory } from "./ingredients.ts";
+import { catalogMatch, ingredientTokens } from "./offers.ts";
+import type { CatalogProduct } from "./types.ts";
 
 type PriceReference = {
   matches: RegExp;
@@ -60,13 +62,15 @@ const CATEGORY_FALLBACK_PRICES: Record<ShoppingCategory, number> = {
   Andet: 20,
 };
 
-/** Estimated price in kr. for the amount needed; packages are rounded up when the unit is known. */
-export function estimateItemPrice(item: {
+type PricedItem = {
   label: string;
   category: ShoppingCategory;
   amount?: number;
   unit?: IngredientUnit;
-}): number {
+};
+
+/** Estimated price in kr. for the amount needed; packages are rounded up when the unit is known. */
+export function estimateItemPrice(item: PricedItem): number {
   const normalized = normalizeItem(item.label);
   const reference = PRICE_REFERENCES.find(({ matches }) => matches.test(normalized));
   if (
@@ -77,6 +81,71 @@ export function estimateItemPrice(item: {
     return Math.max(1, Math.ceil(item.amount / reference.packageAmount)) * reference.price;
   }
   return reference?.price ?? CATEGORY_FALLBACK_PRICES[item.category];
+}
+
+// Catalog prices --------------------------------------------------------------------------------
+
+/** Any extra word can make it another product ("INDBAGT LAKS", "KYLLING TERN", "MÆLK MED HASSELNØD"), so only
+ * the plain name counts (filler such as "ØKO." or "SKIVER" aside). A miss falls back to the reference table. */
+const MAX_EXTRA_WORDS = 0;
+
+/** The shelf price on `asOf` in øre (the lowest, if a campaign and a normal price overlap). */
+export function catalogPriceOn(product: CatalogProduct, asOf: string): number | undefined {
+  const running = product.prices.filter((price) => price.from <= asOf && asOf <= price.until && price.priceOre > 0);
+  return running.length ? Math.min(...running.map((price) => price.priceOre)) : undefined;
+}
+
+// Products are looked up by the first three letters of their words; built once per catalog.
+const LETTERS = /[^a-zæøåäöüé]+/u;
+const indexes = new WeakMap<readonly CatalogProduct[], Map<string, CatalogProduct[]>>();
+function indexOf(products: readonly CatalogProduct[]): Map<string, CatalogProduct[]> {
+  let index = indexes.get(products);
+  if (!index) {
+    index = new Map();
+    for (const product of products) {
+      const keys = new Set(normalizeItem(product.name).split(LETTERS).filter((word) => word.length >= 3).map((word) => word.slice(0, 3)));
+      for (const key of keys) {
+        const list = index.get(key);
+        if (list) list.push(product);
+        else index.set(key, [product]);
+      }
+    }
+    indexes.set(products, index);
+  }
+  return index;
+}
+
+export type CatalogEstimate = { product: CatalogProduct; packages: number; price: number };
+
+/** Units that are one package each ("2 dåser" = two cans, whatever the can holds). */
+const PACKAGE_UNITS: ReadonlySet<IngredientUnit> = new Set(["can", "glass", "package", "bottle"]);
+
+/** Whole packages of `pack` for the amount needed; one when the amount cannot be compared. */
+function packagesFor(item: PricedItem, pack: CatalogProduct["pack"]): number {
+  if (item.amount === undefined || !(item.amount > 0)) return 1;
+  if (item.unit && PACKAGE_UNITS.has(item.unit)) return Math.ceil(item.amount - 1e-9);
+  return pack && pack.unit === item.unit ? Math.max(1, Math.ceil(item.amount / pack.amount - 1e-9)) : 1;
+}
+
+/**
+ * What the item costs in the catalog on `asOf`: the cheapest product with exactly the item's name, in
+ * whole packages for the amount needed. Undefined when nothing fits (the reference table is used then).
+ */
+export function catalogPrice(item: PricedItem, products: readonly CatalogProduct[], asOf: string): CatalogEstimate | undefined {
+  const tokens = ingredientTokens(item.label);
+  const [first] = tokens;
+  if (!first || products.length === 0) return undefined;
+  let best: CatalogEstimate | undefined;
+  for (const product of indexOf(products).get(first.slice(0, 3)) ?? []) {
+    const extra = catalogMatch(tokens, product);
+    if (extra === null || extra > MAX_EXTRA_WORDS) continue;
+    const priceOre = catalogPriceOn(product, asOf);
+    if (priceOre === undefined) continue;
+    const packages = packagesFor(item, product.pack);
+    const price = (packages * priceOre) / 100;
+    if (!best || price < best.price) best = { product, packages, price };
+  }
+  return best;
 }
 
 /** Reads "2 for 30", "12,95 kr." or a bare number from an offer price label. With "12,95 kr. · 3 for 30,00 kr."

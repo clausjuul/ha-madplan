@@ -270,7 +270,7 @@ export function createFakeLibrary({ state, wait, emit, onImported, openai }: Con
 
     async offersStatus() {
       await wait();
-      return { configured: false, chains: [], callsToday: 0, callLimit: 20, remaining: null, syncing: false };
+      return { configured: false, chains: [], callsToday: 0, callLimit: 20, remaining: null, syncing: false, catalog: { syncedAt: null, count: 0, error: null, syncing: false } };
     },
 
     async offers() {

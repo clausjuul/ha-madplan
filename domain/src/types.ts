@@ -188,6 +188,20 @@ export type RetailOffer = {
   multiBuy?: { quantity: number; priceOre: number } | null;
 };
 
+/** One dated shelf price of a catalog product (days inclusive, Danish dates). */
+export type CatalogPrice = { priceOre: number; from: string; until: string; campaign: boolean };
+
+/** A product from REMA 1000's own catalog: used for ordinary (non-offer) prices on the shopping list. */
+export type CatalogProduct = {
+  id: number;
+  name: string;
+  /** The pack as printed, e.g. "500 GR." or "4 X 125 GR.". */
+  size: string;
+  /** Parsed pack; null when the size is not something an ingredient amount can be compared with. */
+  pack: { amount: number; unit: "g" | "ml" | "count" } | null;
+  prices: CatalogPrice[];
+};
+
 export type RetailOfferResult = {
   offers: { ingredient: string; matches: RetailOffer[] }[];
   asOf: string;

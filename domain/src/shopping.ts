@@ -10,13 +10,14 @@ import {
   shoppingName,
 } from "./ingredients.ts";
 import type { IngredientUnit, ShoppingCategory } from "./ingredients.ts";
-import { estimateItemPrice, formatPrice, parseOfferPrice } from "./pricing.ts";
+import { catalogPrice, estimateItemPrice, formatPrice, parseOfferPrice } from "./pricing.ts";
 import { baseServings, scaleIngredients } from "./portions.ts";
 import { variantPortions } from "./variants.ts";
 import { compareBaskets } from "./basket.ts";
 import type { BasketComparison } from "./basket.ts";
 import { bestOffer, offerResult } from "./offers.ts";
 import type {
+  CatalogProduct,
   Dish,
   FridgeItem,
   GroceryStore,
@@ -70,6 +71,8 @@ export type ShoppingListInput = {
   stores?: readonly GroceryStore[];
   /** The day offers must be running on (normally today); defaults to `from`. */
   asOf?: string;
+  /** A shop's own catalog (REMA 1000): ordinary prices from it before the rough reference table. */
+  catalog?: readonly CatalogProduct[];
 };
 
 export type ShoppingList = {
@@ -185,12 +188,13 @@ export function createShoppingList(input: ShoppingListInput): ShoppingList {
 
   const checked = new Set(state.checked);
   const asOf = input.asOf ?? from;
+  const price = pricer(input.catalog ?? [], asOf);
   const stores = input.stores ?? [];
   const retailOffer = (name: string) => (input.offers?.length ? bestOffer(name, input.offers, stores, asOf) : undefined);
   const withOffer = (item: AggregatedItem): AggregatedItem => (item.offer ? item : { ...item, offer: retailOffer(item.label) });
   const planned = [...ingredients.values()]
     .sort((a, b) => a.label.localeCompare(b.label, "da-DK"))
-    .map((item) => priced(withOffer(item), checked));
+    .map((item) => priced(withOffer(item), checked, price));
   const availableOffers = days.flatMap((day) => {
     const offer = meals[day]?.offer;
     return offer ? [offer] : [];
@@ -214,6 +218,7 @@ export function createShoppingList(input: ShoppingListInput): ShoppingList {
           offer: availableOffers.find((offer) => ingredientsMatch(parsed.name, offer.item)) ?? retailOffer(parsed.name),
         },
         checked,
+        price,
       );
     });
 
@@ -234,7 +239,13 @@ export function createShoppingList(input: ShoppingListInput): ShoppingList {
   };
 }
 
-function priced(source: AggregatedItem, checked: ReadonlySet<string>): ShoppingListItem {
+type Pricer = (item: AggregatedItem) => number;
+
+/** The catalog price on `asOf` when the catalog has the item, otherwise the reference table. */
+const pricer = (catalog: readonly CatalogProduct[], asOf: string): Pricer => (item) =>
+  catalogPrice(item, catalog, asOf)?.price ?? estimateItemPrice(item);
+
+function priced(source: AggregatedItem, checked: ReadonlySet<string>, price: Pricer): ShoppingListItem {
   // The list shows (and prices) what you actually buy: whole cans, 50 g steps, and so on.
   const bought =
     source.amount !== undefined && source.unit !== undefined
@@ -244,7 +255,7 @@ function priced(source: AggregatedItem, checked: ReadonlySet<string>): ShoppingL
     bought !== undefined && bought !== source.amount
       ? { ...source, amount: bought, quantityLabel: formatQuantity(bought, source.unit) }
       : source;
-  let estimatedPrice = estimateItemPrice(item);
+  let estimatedPrice = price(item);
   const offerPrice = item.offer?.price ? parseOfferPrice(item.offer.price) : undefined;
   const priceIsOffer = item.offer?.price !== undefined;
   if (offerPrice !== undefined) estimatedPrice = offerPrice;

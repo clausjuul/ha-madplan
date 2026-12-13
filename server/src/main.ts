@@ -13,6 +13,7 @@ import { setupIntegration } from "./ha/integration.ts";
 import { createInternalApp, loadInternalToken } from "./internal/api.ts";
 import { dirname, join } from "node:path";
 import { createPublisher } from "./ha/publisher.ts";
+import { catalogSyncFor } from "./offers/catalog.ts";
 import { offerSyncFor } from "./offers/sync.ts";
 import { Repo } from "./repo.ts";
 import { retireBuiltinDishes, tidyImportedDishes } from "./store-dishes.ts";
@@ -86,12 +87,15 @@ const publisher = createPublisher(deps);
 publisher.start();
 const offers = offerSyncFor(deps);
 offers.start();
+const catalog = catalogSyncFor(deps);
+catalog.start();
 // Voice commands, and a force-publish of the sensors whenever Home Assistant has restarted.
 const voiceShopping = startVoiceShopping(deps, { onHomeAssistantUp: () => void publisher.publish(true) });
 
 function shutdown(): void {
   publisher.stop();
   offers.stop();
+  catalog.stop();
   voiceShopping.stop();
   clearInterval(backupTimer);
   internalServer.close();

@@ -158,6 +158,19 @@ const MIGRATIONS: readonly string[] = [
     fetched_at TEXT NOT NULL
   );
   `,
+  `
+  CREATE TABLE catalog_products (
+    id INTEGER PRIMARY KEY,
+    json TEXT NOT NULL
+  );
+  CREATE TABLE catalog_sync (
+    source TEXT PRIMARY KEY,
+    synced_at TEXT,
+    count INTEGER NOT NULL DEFAULT 0,
+    error TEXT,
+    error_on TEXT
+  );
+  `,
 ];
 
 export function migrate(db: DatabaseSync): void {

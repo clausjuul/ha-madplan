@@ -27,6 +27,7 @@ export default defineConfig({
         PORT: String(SERVER_PORT),
         MADPLAN_DB: join(process.env.MADPLAN_IT_DIR, "madplan.sqlite"),
         MADPLAN_ALLOW_ANY_ORIGIN: "1",
+        MADPLAN_REMA_CATALOG: "0",
         TZ: "Europe/Copenhagen",
       },
     },

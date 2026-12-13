@@ -44,6 +44,28 @@ export function offerLines(status: OffersStatus): string[] {
   });
 }
 
+/** "Normalpriser fra REMA 1000: 3.849 varer, hentet søn. 11:56", or why the last fetch failed. */
+export function catalogLine(catalog: OffersStatus["catalog"]): string {
+  const fetched = catalog.syncedAt
+    ? `${catalog.count.toLocaleString("da-DK")} varer, hentet ${time(catalog.syncedAt)}`
+    : catalog.syncing
+      ? "henter nu"
+      : "ikke hentet endnu";
+  return catalog.error
+    ? `Normalpriser fra REMA 1000: ${catalog.error}${catalog.syncedAt ? ` (bruger ${fetched})` : ""}`
+    : `Normalpriser fra REMA 1000: ${fetched}`;
+}
+
+function CatalogLine() {
+  const { data: status } = useOffersStatus(true);
+  if (!status) return null;
+  return (
+    <p className="m-0 text-[13px] leading-relaxed text-muted">
+      {catalogLine(status.catalog)}. Indkøbslistens priser uden tilbud kommer herfra, når varen findes, ellers er de et skøn.
+    </p>
+  );
+}
+
 function OffersPanel({ stores }: { stores: GroceryStore[] }) {
   const api = useApi();
   const queryClient = useQueryClient();
@@ -135,6 +157,7 @@ export function StoresSection({ settings, capabilities, onChange }: Props) {
         />
       </ul>
       {capabilities.offers ? <OffersPanel stores={settings.preferredStores} /> : null}
+      <CatalogLine />
     </SectionCard>
   );
 }

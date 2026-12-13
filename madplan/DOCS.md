@@ -95,6 +95,8 @@ Med en Prej API-nøgle (`prej_api_key`) henter Madplan ugens tilbud fra de butik
 
 **Så få kald som muligt:** Prej opdaterer kun deres data om natten. Madplan henter derfor tilbuddene én gang om morgenen (efter kl. 6) og gemmer dem. Alt andet læser de gemte tilbud. En normal dag koster det 4-10 kald. Madplan bruger aldrig mere end 20 kald i døgnet (Prejs døgn følger UTC), heller ikke ved genstart eller hvis du trykker **Hent tilbud nu** flere gange. Status og forbrug står under **Indstillinger → Butikker og tilbud**. Data fra [Prej](https://prej.dk).
 
+**Normalpriser fra REMA 1000:** Prisoverslaget på indkøbslisten bruger REMA 1000's egne hyldepriser, når varen findes der med samme navn (f.eks. "hakkede tomater", "løg", "gulerødder"), og regner i hele pakker. Det kræver ingen nøgle. Kataloget hentes cirka én gang om ugen og gemmes, og priserne har datoer, så den pris bruges, der gælder i dag. Varer, der ikke findes med præcis samme navn (f.eks. hakket oksekød eller æg), får som før et skøn. Prisen står stadig med "ca.", fordi pakkestørrelsen kan afvige fra opskriften. Status står under **Indstillinger → Butikker og tilbud**.
+
 ## Spørg med stemmen (Home Assistant Assist)
 
 Sensorerne kan bruges af Home Assistants egen stemmeassistent, så "Hvad skal vi have i aften?" virker fra telefonen eller en højttaler.

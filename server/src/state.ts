@@ -1,4 +1,5 @@
 /** Read-model helpers shared by routes and services. */
+import { getCatalog } from "./offers/catalog.ts";
 import { getOffers } from "./offers/store.ts";
 import { addDaysToKey, eatenHistory, lastEatenByDish } from "@madplan/domain";
 import { dateKeyInZone } from "./timezone.ts";
@@ -118,5 +119,6 @@ export function currentShoppingList(deps: Deps, range: { from?: string; to?: str
     offers: state.offers,
     stores: state.settings.preferredStores,
     asOf: state.today,
+    catalog: getCatalog(deps.repo.db),
   });
 }

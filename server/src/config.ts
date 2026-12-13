@@ -28,6 +28,8 @@ export type Config = {
   internalPort: number;
   /** Install the bundled Home Assistant integration into custom_components and announce it. Default on. */
   haIntegration: boolean;
+  /** Fetch REMA 1000's catalog for ordinary prices (weekly). Off with MADPLAN_REMA_CATALOG=0 (integration tests). */
+  remaCatalog: boolean;
 };
 
 /** Single source of truth: server/package.json (kept equal to madplan/config.yaml by test/version.test.ts). */
@@ -76,5 +78,6 @@ export function loadConfig(env: Env = process.env, optionsPath = "/data/options.
     voiceCommands: env.MADPLAN_VOICE_COMMANDS !== undefined ? env.MADPLAN_VOICE_COMMANDS === "1" : options.voice_commands !== false,
     internalPort: Number.isInteger(internalPort) && internalPort > 0 ? internalPort : 8100,
     haIntegration: env.MADPLAN_HA_INTEGRATION !== undefined ? env.MADPLAN_HA_INTEGRATION === "1" : options.ha_integration !== false,
+    remaCatalog: env.MADPLAN_REMA_CATALOG !== "0",
   };
 }
